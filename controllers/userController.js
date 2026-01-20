@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const jwt = require('jsonwebtoken');
 
 async function createUser(req, res) {
     try {
@@ -28,6 +29,26 @@ async function userLogin(req, res) {
 
         if (!correctPw) {
             return res.status(400).json({ message: "Incorrect email or password" });
+        } else {
+            const secret = process.env.JWT_SECRET;
+            const expiration = '2h'; // Token will be valid for 2 hours
+
+            // In your user login logic...
+            const user = await User.findOne({ email: req.body.email });
+            // ... (password verification logic) ...
+
+            // The payload should contain non-sensitive user data
+            const payload = {
+                _id: user._id,
+                username: user.username,
+                email: user.email,
+            };
+
+            const token = jwt.sign({ data: payload }, secret, { expiresIn: expiration });
+            // Example token: eyJhbGciOi...
+
+            // Send the token back to the client
+            res.json({ token, user });
         }
 
         // If both are true, the user is authenticated!
